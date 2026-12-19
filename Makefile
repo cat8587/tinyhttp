@@ -15,8 +15,8 @@ build: build/debug/tinyhttp
 test: build/debug/tinyhttp
 	$<
 
-strace: build/debug/tinyhttp
-	strace $<
+strace: build/debug/tinyhttp | private
+	strace -f -o private/strace_log $<
 
 clean_debug:
 	rm -r build/debug
@@ -38,8 +38,8 @@ build_release: build/release/tinyhttp
 test_release: build/release/tinyhttp
 	$<
 
-strace_release: build/release/tinyhttp
-	strace $<
+strace_release: build/release/tinyhttp | private
+	strace -f -o private/strace_log $<
 
 clean_release:
 	rm -r build/release
@@ -54,6 +54,9 @@ build/release/tinyhttp: $(RELEASE_OBJECT_PATHS) | build/release
 build/release/objects/%.o: src/%.asm | build/release
 	$(ASSEMBLER) $(RELEASE_ASM_FLAGS) -o $@ $<
 
+private:
+	mkdir -p $@
+
 clean: clean_debug clean_release
 
-.PHONY: build test clean_debug build_release test_release clean_release clean
+.PHONY: build test strace clean_debug build_release test_release strace_release clean_release clean
