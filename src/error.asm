@@ -19,7 +19,7 @@ section .rodata
 
 section .text
 error_exit:
-    mov rax, SYS_exit
+    mov rax, SYS_exit_group
     mov rdi, 1
     syscall
 
@@ -29,3 +29,4 @@ declare_error couldnt_listen, 'Failed to listen to incoming connections'
 declare_error failed_to_accept_connection, 'Failed to accept an incoming connection'
 declare_error oom, 'Out of memory! Oh no!!'
 declare_error failed_to_start_thread, 'Failed to create child thread'
+declare_error couldnt_setup_signals, 'Failed to setup signal handlers'

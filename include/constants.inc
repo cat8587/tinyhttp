@@ -1,15 +1,19 @@
 ; Linux kernel constants
-%assign SYS_read      0
-%assign SYS_write     1
-%assign SYS_close     3
-%assign SYS_mmap      9
-%assign SYS_munmap    11
-%assign SYS_socket    41
-%assign SYS_bind      49
-%assign SYS_accept    43
-%assign SYS_listen    50
-%assign SYS_clone     56
-%assign SYS_exit      60
+%assign SYS_read         0
+%assign SYS_write        1
+%assign SYS_close        3
+%assign SYS_mmap         9
+%assign SYS_munmap       11
+%assign SYS_rt_sigaction 13
+%assign SYS_rt_sigreturn 15
+%assign SYS_socket       41
+%assign SYS_shutdown     48
+%assign SYS_bind         49
+%assign SYS_accept       43
+%assign SYS_listen       50
+%assign SYS_clone        56
+%assign SYS_exit         60
+%assign SYS_exit_group   231
 
 %assign STDERR 2
 
@@ -29,6 +33,14 @@
 %assign CLONE_THREAD       0x00010000
 %assign CLONE_VM           0x00000100
 %assign CLONE_SIGHAND      0x00000800
+
+%assign SHUT_RDWR 2
+
+%assign SA_RESTORER 0x04000000
+
+%assign SIGINT 2
+
+%assign EINTR 4
 
 ; Program constants
 %assign MAX_PENDING_CONNECTIONS 3

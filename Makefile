@@ -6,6 +6,7 @@ DEBUG_ASM_FLAGS := -felf64 -g
 RELEASE_LINK_FLAGS := -s
 RELEASE_ASM_FLAGS := -felf64
 
+INCLUDE_FILES := $(wildcard include/*.inc)
 SOURCES := $(wildcard src/*.asm)
 DEBUG_OBJECT_PATHS := $(patsubst src/%.asm,build/debug/objects/%.o,$(SOURCES))
 RELEASE_OBJECT_PATHS := $(patsubst src/%.asm,build/release/objects/%.o,$(SOURCES))
@@ -28,7 +29,7 @@ build/debug:
 build/debug/tinyhttp: $(DEBUG_OBJECT_PATHS) | build/debug
 	$(LINKER) $(DEBUG_LINK_FLAGS) -o $@ $^
 
-build/debug/objects/%.o: src/%.asm | build/debug
+build/debug/objects/%.o: src/%.asm $(INCLUDE_FILES) | build/debug
 	$(ASSEMBLER) $(DEBUG_ASM_FLAGS) -o $@ $<
 
 

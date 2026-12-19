@@ -2,7 +2,7 @@
 %include "include/tls_layout.inc"
 
 global prepare_threads, thread_exit, find_free_thread, create_connection_thread
-extern error_oom, return, error_failed_to_start_thread, connection_thread_main
+extern error_oom, return, error_failed_to_start_thread, connection_thread_main, force_shutdown_connection
 
 section .text
 prepare_threads:
@@ -77,6 +77,8 @@ create_connection_thread:
     mov rax, SYS_clone
     syscall
 
+    cmp rax, -EINTR
+    je .interrupted
     cmp rax, 0
     jl .failed_to_start_thread
     je .child
@@ -84,6 +86,9 @@ create_connection_thread:
 .failed_to_start_thread:
     mov BYTE [thread_maybe_alive + r14], 0
     jmp error_failed_to_start_thread
+.interrupted:
+    call force_shutdown_connection
+    ret
 .child:
     push r14
     mov rax, 0
