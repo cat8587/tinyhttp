@@ -30,3 +30,10 @@ declare_error failed_to_accept_connection, 'Failed to accept an incoming connect
 declare_error oom, 'Out of memory! Oh no!!'
 declare_error failed_to_start_thread, 'Failed to create child thread'
 declare_error couldnt_setup_signals, 'Failed to setup signal handlers'
+declare_error inaccessible_root, 'Server root inaccessible'
+declare_error nonexistent_root, 'Server root doesnt exist'
+declare_error nondir_root, 'Server root isnt a directory'
+declare_error symlink_loop_root, 'Server root is a symlink loop'
+declare_error failed_to_open_root, 'Faield to open server root'
+declare_error openat2_not_supported, 'openat2 not supported, check if you have Linux 5.6 or later'
+

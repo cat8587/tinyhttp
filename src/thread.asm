@@ -1,8 +1,9 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
+%include "config/time.inc"
 
 global prepare_threads, thread_exit, find_free_thread, create_connection_thread
-extern error_oom, return, error_failed_to_start_thread, connection_thread_main, force_shutdown_connection
+extern error_oom, return, error_failed_to_start_thread, connection_thread_main, force_shutdown_connection, server_shut_down
 
 section .text
 prepare_threads:
@@ -32,9 +33,15 @@ find_free_thread:
     jae .not_found
     jmp .loop
 .not_found:
-    pause
+    call kernel_pause
+    cmp BYTE [server_shut_down], 0
+    jne .failed
     jmp find_free_thread
 .found:
+    mov rax, 0
+    ret
+.failed:
+    mov rax, -2
     ret
 
 %if TLS_SIZE < (TLS_INITIAL_OFFS + TLS_INITIAL_SIZE)
@@ -42,9 +49,9 @@ find_free_thread:
 %endif
 
 initialize_tls:
-    mov rax, [r8 + TLS_ADDRESS_OFFS]
+    mov rax, [r8]
     mov QWORD [r15 + TLS_ADDRESS_OFFS], rax
-    mov rax, [r8 + TLS_ADDRESS_OFFS + 8]
+    mov rax, [r8 + 8]
     mov QWORD [r15 + TLS_ADDRESS_OFFS + 8], rax
     mov DWORD [r15 + TLS_TNUMBER_OFFS], r14d
     mov DWORD [r15 + TLS_SOCKTFD_OFFS], r9d
@@ -115,7 +122,21 @@ thread_exit:
     mov rdi, 0
     syscall
 
+kernel_pause:
+    mov rax, SYS_nanosleep
+    mov rdi, sleep_delay
+    mov rsi, 0
+    syscall
+    ret
+
 section .bss
 thread_stacks: resq 1
 thread_tlss: resq 1
 thread_maybe_alive: resb MAX_RESPONSE_THREADS
+
+section .rodata
+sleep_delay:
+istruc timespec
+    at .t_seconds,     dq PAUSE_SECONDS
+    at .t_nanoseconds, dq PAUSE_NANOSECONDS
+iend

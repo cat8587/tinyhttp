@@ -1,5 +1,6 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
+%include "config/time.inc"
 
 global check_request_line
 
@@ -49,14 +50,13 @@ check_get_http1_1:
 .loop_2:
     cmp rcx, prefix_get_len
     jb  .not_valid
-    cmp rbx, 0
-    je  .valid
     mov al, [rsi + rcx]
     cmp BYTE [suffix_http1_1 + rbx], al
     jne .not_valid
     dec rcx
     dec rbx
-    jmp .loop_2
+    cmp rbx, 0
+    jne .loop_2
 .valid:
     mov rax, 1
     ret
@@ -65,7 +65,7 @@ check_get_http1_1:
     ret
 
 ; Arguments: none
-; Clobbers rbx, rcx, rsi, rdi rdx, r8, r9, r11
+; Clobbers rbx, rcx, rsi, rdi rdx, r8, r9, r10, r11
 ; Returns:
 ;  - rax: valid (bool)
 ;  - If valid:
@@ -75,7 +75,10 @@ check_get_http1_1:
 ;    -> rdi: header length (only the data read)
 check_request_line:
     mov r8, 0
+    mov r10, 0
 .loop:
+    cmp r10, MAX_REQUEST_READS
+    jae .invalid
     mov rdx, TLS_DBUFFER_SIZE
     sub rdx, r8
     cmp rdx, 0
@@ -85,6 +88,7 @@ check_request_line:
     lea rsi, [r15 + TLS_DBUFFER_OFFS]
     add rsi, r8
     syscall
+    inc r10
     sub rsi, r8
     add r8, rax
     mov rbx, r8

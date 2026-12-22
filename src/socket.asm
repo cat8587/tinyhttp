@@ -1,5 +1,6 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
+%include "config/time.inc"
 
 global setup_socket, socket_accept, socket_fd, close_connection, force_shutdown_connection
 extern error_failed_to_create_socket, error_failed_to_bind_address, error_couldnt_listen, error_failed_to_accept_connection
@@ -46,19 +47,58 @@ socket_accept:
     je .interrupted
     cmp rax, 0
     jl error_failed_to_accept_connection
-    mov rcx, rax
+    mov r9, rax
+    call set_timeout
+    cmp rax, 0
+    jl  .failed_to_set_timeout
     mov rax, receiver_address
     mov ebx, [receiver_address_klen]
+    mov rcx, r9
     mov rdx, 0
     ret
 .interrupted:
-    mov rdx, 1
+    mov rdx, -2
+    ret
+.failed_to_set_timeout:
+    mov rdx, -3
+    ret
+
+set_timeout:
+    mov rax, SYS_setsockopt
+    mov rdi, r9
+    mov rsi, SOL_SOCKET
+    mov rdx, SO_RCVTIMEO_NEW
+    mov r10, socket_timeout
+    mov r8, TIMESPEC_SIZE
+    syscall
+    cmp rax, 0
+    jl  .failed
+    mov rax, SYS_setsockopt
+    mov rdi, r9
+    mov rsi, SOL_SOCKET
+    mov rdx, SO_SNDTIMEO_NEW
+    mov r10, socket_timeout
+    mov r8, TIMESPEC_SIZE
+    syscall
+    cmp rax, 0
+    jl  .failed
+    mov rax, 0
+    ret
+.failed:
+    mov rax, SYS_shutdown
+    mov rdi, r9
+    mov rsi, SHUT_RDWR
+    syscall
+    mov rax, SYS_close
+    mov rdi, r9
+    syscall
+    mov rax, -1
     ret
 
 close_connection:
     mov eax, [r15 + TLS_TNUMBER_OFFS]
     shl eax, 2
-    mov DWORD [socket_fds + eax], -1
+    mov DWORD [socket_fds + rax], -1
     mov rax, SYS_close
     mov edi, [r15 + TLS_SOCKTFD_OFFS]
     syscall
@@ -77,11 +117,16 @@ socket_fd: dq -1
 
 default_address:
 dw AF_INET
-dw 0x421F ; 8002
+dw 0x401F ; 8000
 db 127, 0, 0, 1
 dq 0
 default_address_len equ $ - default_address
 socket_fds: times MAX_RESPONSE_THREADS dd -1
+socket_timeout:
+istruc timespec
+    at .t_seconds,     dq SOCKET_TIMEOUT_SECONDS
+    at .t_nanoseconds, dq SOCKET_TIMEOUT_NANOSECONDS
+iend
 
 section .bss
 receiver_address: resq 2
