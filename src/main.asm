@@ -33,7 +33,7 @@ main_loop:
     jmp server_exit
 .discard_connection:
     mov rax, SYS_close
-    mov rdi, rcx
+    mov rdi, r9
     syscall
     cmp BYTE [server_shut_down], 0
     je main_loop

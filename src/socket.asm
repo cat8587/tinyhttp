@@ -1,6 +1,7 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
 %include "config/time.inc"
+%include "config/socket.inc"
 
 global setup_socket, socket_accept, socket_fd, close_connection, force_shutdown_connection
 extern error_failed_to_create_socket, error_failed_to_bind_address, error_couldnt_listen, error_failed_to_accept_connection
@@ -19,7 +20,18 @@ setup_socket:
     mov QWORD [socket_fd], rax
 
     mov rdi, rax
+    mov rax, SYS_setsockopt
+    mov rsi, SOL_SOCKET
+    mov rdx, SO_REUSEADDR
+    mov r10, so_reuseaddr
+    mov r8, so_reuseaddr_len
+    syscall
+
+    cmp rax, 0
+    jl error_failed_to_create_socket
+
     mov rax, SYS_bind
+    mov rdi, [socket_fd]
     mov rsi, default_address
     mov rdx, default_address_len
     syscall
@@ -105,6 +117,13 @@ close_connection:
     ret
 
 force_shutdown_connection:
+    mov rax, SYS_setsockopt
+    mov edi, [r15 + TLS_SOCKTFD_OFFS]
+    mov rsi, SOL_SOCKET
+    mov rdx, SO_LINGER
+    mov r10, socket_linger
+    mov r8, LINGER_SIZE
+    syscall
     mov rax, SYS_shutdown
     mov edi, [r15 + TLS_SOCKTFD_OFFS]
     mov rsi, SHUT_RDWR
@@ -114,14 +133,22 @@ force_shutdown_connection:
 
 section .data
 socket_fd: dq -1
+socket_fds: times MAX_RESPONSE_THREADS dd -1
 
+section .rodata
 default_address:
 dw AF_INET
 dw 0x401F ; 8000
 db 127, 0, 0, 1
 dq 0
 default_address_len equ $ - default_address
-socket_fds: times MAX_RESPONSE_THREADS dd -1
+so_reuseaddr: dd 1
+so_reuseaddr_len equ $ - so_reuseaddr
+socket_linger:
+istruc linger
+    at .onoff,  dd 1
+    at .linger, dd 0
+iend
 socket_timeout:
 istruc timespec
     at .t_seconds,     dq SOCKET_TIMEOUT_SECONDS

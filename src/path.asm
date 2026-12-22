@@ -5,7 +5,7 @@
 global open_server_root, check_supports_openat2, decode_check_path, open_target, check_target, close_target
 extern error_inaccessible_root, error_nonexistent_root, error_nondir_root, error_symlink_loop_root, error_failed_to_open_root, error_openat2_not_supported
 
-%if TLS_DBUFFER_SIZE > PATH_MAX
+%if TLS_PBUFFER_SIZE > PATH_MAX
     %error "ERROR: Path buffer too large"
 %endif
 
@@ -54,13 +54,13 @@ check_supports_openat2:
 decode_check_path:
     mov rcx, 0
     mov r8, 0
-    lea rdi, [r15 + TLS_DBUFFER_OFFS]
-    cmp rdx, 3 * (TLS_DBUFFER_SIZE - server_root_len - 1)
+    lea rdi, [r15 + TLS_PBUFFER_OFFS]
+    cmp rdx, 3 * (TLS_PBUFFER_SIZE - server_root_len - 1)
     jae .too_long
 .loop:
     cmp rdx, 0
     jbe .maybe_valid
-    cmp r8, (TLS_DBUFFER_SIZE - server_root_len - 1)
+    cmp r8, (TLS_PBUFFER_SIZE - server_root_len - 1)
     jae .too_long
     mov al, [rsi + rcx]
     cmp al, 32
@@ -250,8 +250,8 @@ check_target:
     cmp eax, S_IFREG
     jne .not_file_or_dir
 .file:
-    mov eax, [r15 + TLS_STATBUF_OFFS + stat.size]
-    cmp eax, FILE_SIZE_MAX
+    mov rax, [r15 + TLS_STATBUF_OFFS + stat.size]
+    cmp rax, FILE_SIZE_MAX
     ja  .too_large
     mov rax, 0
     ret

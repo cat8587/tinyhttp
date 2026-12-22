@@ -1,6 +1,7 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
 %include "config/time.inc"
+%include "config/socket.inc"
 
 global prepare_threads, thread_exit, find_free_thread, create_connection_thread
 extern error_oom, return, error_failed_to_start_thread, connection_thread_main, force_shutdown_connection, server_shut_down

@@ -140,7 +140,7 @@ is_leap_dt_year:
 
 section .rodata
 dt_months:
-   db  0,  'NO!'
+   db  0,  'NUL'
    db  31, 'Jan'
    db  28, 'Feb'
    db  31, 'Mar'

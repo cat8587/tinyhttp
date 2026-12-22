@@ -9,6 +9,7 @@
 %assign SYS_rt_sigaction 13
 %assign SYS_rt_sigreturn 15
 %assign SYS_nanosleep    35
+%assign SYS_sendfile     40
 %assign SYS_socket       41
 %assign SYS_shutdown     48
 %assign SYS_bind         49
@@ -67,6 +68,8 @@
 %assign RESOLVE_NO_MAGICLINKS  0x02
 
 %assign SOL_SOCKET 1
+%assign SO_REUSEADDR    2
+%assign SO_LINGER       13
 %assign SO_RCVTIMEO_NEW 66
 %assign SO_SNDTIMEO_NEW 67
 
@@ -102,9 +105,15 @@ struc timespec
   .t_nanoseconds: resq 1
 endstruc
 
+struc linger
+  .onoff:   resd 1
+  .linger:  resd 1
+endstruc
+
 %assign STAT_SIZE 144
 %assign OPENAT2_HOW_SIZE 24
 %assign TIMESPEC_SIZE 16
+%assign LINGER_SIZE 8
 
 %assign S_IFREG 0x8000
 %assign S_IFDIR 0x4000
@@ -113,6 +122,4 @@ endstruc
 %assign PATH_MAX 4096
 
 ; Program constants
-%assign MAX_PENDING_CONNECTIONS 3
-%assign MAX_RESPONSE_THREADS MAX_PENDING_CONNECTIONS
 %assign CHILD_STACK_SIZE 4096

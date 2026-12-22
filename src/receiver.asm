@@ -1,19 +1,28 @@
 %include "include/prelude.inc"
 %include "include/tls_layout.inc"
 
-global connection_thread_main
-extern force_shutdown_connection, check_request_line, close_connection, decode_check_path, open_target, check_target, close_target
+global connection_thread_main, send_response
+extern force_shutdown_connection, check_request_line, close_connection, decode_check_path, open_target, check_target, close_target, buffer_append, buffer_flush, buffer_init, read_full_headers
 
 connection_thread_main:
+    call buffer_init
     call check_request_line
     cmp rax, 0
-    je  .invalid
+    jl  .invalid
+    mov r10, r8
     mov rsi, rbx
     mov rdx, rcx
     call decode_check_path
     cmp rax, 0
     jl  .invalid
-    mov rsi, rdi
+    mov r12, r8
+    mov r13, rdi
+    mov rbx, r10
+    call read_full_headers
+    cmp rax, 0
+    jl  .invalid
+    mov r8, r12
+    mov rsi, r13
     call open_target
     cmp rax, 0
     jl  .invalid
@@ -23,16 +32,19 @@ connection_thread_main:
     jl  .invalid
     mov r9, response_prefix
     mov r10, response_prefix_len
-    call send_response
+    call buffer_append
     cmp rax, 0
     jl  .failed_to_send
     call format_file_size
-    call send_response
+    call buffer_append
     cmp rax, 0
     jl  .failed_to_send
     mov r9, response_suffix
     mov r10, response_suffix_len
-    call send_response
+    call buffer_append
+    cmp rax, 0
+    jl  .failed_to_send
+    call buffer_flush
     cmp rax, 0
     jl  .failed_to_send
     call send_target
@@ -55,26 +67,26 @@ connection_thread_main:
     ret
 
 send_target:
+    mov r8, 0
 .loop:
-    mov rax, SYS_read
-    mov edi, [r15 + TLS_REQFILE_OFFS]
-    lea rsi, [r15 + TLS_FBUFFER_OFFS]
-    mov rdx, TLS_FBUFFER_SIZE
+    mov r10, [r15 + TLS_STATBUF_OFFS + stat.size]
+    cmp r8, r10
+    jae .done
+    mov rax, SYS_sendfile
+    mov edi, [r15 + TLS_SOCKTFD_OFFS]
+    mov esi, [r15 + TLS_REQFILE_OFFS]
+    mov rdx, 0
+    sub r10, r8
     syscall
     cmp rax, 0
-    je  .done
-    jl  .error
-    mov r9, rsi
-    mov r10, rax
-    call send_response
-    cmp rax, 0
-    jl .error
+    jle .error
+    add r8, rax
     jmp .loop
 .done:
     mov rax, 0
     ret
 .error:
-    mov rax, -2
+    mov rax, -1
     ret
 
 send_response:
